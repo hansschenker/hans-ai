@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>concatMap — RxJS Marble Diagram</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 32px 24px; max-width: 1100px; margin: 0 auto; }
+        h1 { font-size: 1.5rem; font-weight: 700; color: #f8fafc; margin-bottom: 6px; }
+        .subtitle { font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.85rem; color: #7c3aed; margin-bottom: 32px; letter-spacing: 0.02em; }
+        .marble-string { font-family: 'JetBrains Mono', 'Fira Code', monospace; background: #1e293b; border: 1px solid #334155; border-left: 3px solid #7c3aed; padding: 12px 16px; border-radius: 6px; margin-bottom: 32px; font-size: 0.9rem; line-height: 2; }
+        .marble-string .row { display: flex; align-items: baseline; gap: 12px; }
+        .marble-string .label { color: #64748b; display: inline-block; width: 160px; flex-shrink: 0; }
+        .marble-string .stream { color: #e2e8f0; letter-spacing: 0.12em; }
+        .queue-badge { display: inline-block; background: #312e81; color: #a5b4fc; font-size: 0.7rem; padding: 1px 6px; border-radius: 3px; margin-left: 8px; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; }
+        .section { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+        .section h2 { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; margin-bottom: 16px; }
+        .section h2 span { color: #3b82f6; }
+        .mermaid { width: 100%; }
+        .key-points { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 24px; margin-top: 8px; }
+        .key-points h2 { font-size: 0.85rem; font-weight: 600; color: #94a3b8; margin-bottom: 16px; }
+        .key-points ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .key-points li { font-size: 0.85rem; color: #94a3b8; padding-left: 20px; position: relative; line-height: 1.6; }
+        .key-points li::before { content: '→'; position: absolute; left: 0; color: #7c3aed; }
+        code { font-family: 'JetBrains Mono', 'Fira Code', monospace; background: #0f172a; padding: 1px 5px; border-radius: 3px; font-size: 0.85em; color: #7dd3fc; }
+        .from-1 { color: #f59e0b; font-weight: 700; }
+        .from-2 { color: #10b981; font-weight: 700; }
+        .label.is1 { color: #f59e0b; }
+        .label.is2 { color: #10b981; }
+    </style>
+</head>
+<body>
+    <h1>concatMap</h1>
+    <p class="subtitle">ss$.pipe(concatMap(x =&gt; is$(x)))</p>
+
+    <div class="marble-string">
+        <div class="row">
+            <span class="label">ss$</span>
+            <span class="stream">-1--2-----|</span>
+        </div>
+        <div class="row">
+            <span class="label is1">is$ (from 1)</span>
+            <span class="stream">-<span class="from-1">a</span>-<span class="from-1">b</span>-|</span>
+            <span class="queue-badge">subscribed @ 10ms</span>
+        </div>
+        <div class="row">
+            <span class="label is2">is$ (from 2)</span>
+            <span class="stream">------&#x2060;-<span class="from-2">c</span>-<span class="from-2">d</span>-|</span>
+            <span class="queue-badge">queued @ 30ms → subscribed @ 60ms</span>
+        </div>
+        <div class="row">
+            <span class="label">output$</span>
+            <span class="stream">--<span class="from-1">a</span>-<span class="from-1">b</span>---<span class="from-2">c</span>-<span class="from-2">d</span>-|</span>
+        </div>
+    </div>
+
+    <!-- Diagram 1: Operator Pipeline -->
+    <div class="section">
+        <h2>Operator <span>Pipeline</span></h2>
+        <div class="mermaid">
+flowchart LR
+    src(["ss$"])
+    cm["concatMap(x =&gt; is$(x))"]
+    q["queue"]
+    inner1["is$ (from 1)"]
+    inner2["is$ (from 2)"]
+    out(["output$"])
+
+    src -->|"n(10ms,1)"| cm
+    src -->|"n(30ms,2)"| cm
+    cm -->|"subscribe @ 10ms"| inner1
+    cm -->|"queued @ 30ms"| q
+    q -->|"subscribe @ 60ms"| inner2
+    inner1 -->|"n(20ms,a), n(40ms,b)"| out
+    inner1 -.->|"c(60ms) — dequeue"| cm
+    inner2 -->|"n(70ms,c), n(90ms,d)"| out
+
+    style src fill:#1a1a2e,stroke:#7c3aed,color:#e2e8f0
+    style cm fill:#1e293b,stroke:#3b82f6,color:#e2e8f0
+    style q fill:#1e293b,stroke:#a855f7,color:#e2e8f0
+    style inner1 fill:#1e293b,stroke:#f59e0b,color:#e2e8f0
+    style inner2 fill:#1e293b,stroke:#10b981,color:#e2e8f0
+    style out fill:#1a1a2e,stroke:#10b981,color:#e2e8f0
+        </div>
+    </div>
+
+    <!-- Diagram 2: Time Lanes -->
+    <div class="section">
+        <h2>Stream <span>Timing</span></h2>
+        <div class="mermaid">
+gantt
+    title concatMap Stream Timing — is$ serialized, is$(2) waits for is$(1) to complete
+    dateFormat x
+    axisFormat %Lms
+
+    section ss$
+    n(10ms,1)      :milestone, m_src_1, 10, 0
+    n(30ms,2)      :milestone, m_src_2, 30, 0
+    c(100ms)       :milestone, m_src_c, 100, 0
+
+    section queue
+    2 waiting      :active, q1, 30, 60
+
+    section is$ (from 1)
+    active period  :i1act, 10, 60
+    n(20ms,a)      :milestone, m_i1_a, 20, 0
+    n(40ms,b)      :milestone, m_i1_b, 40, 0
+    c(60ms)        :milestone, m_i1_c, 60, 0
+
+    section is$ (from 2)
+    active period  :i2act, 60, 110
+    n(70ms,c)      :milestone, m_i2_c, 70, 0
+    n(90ms,d)      :milestone, m_i2_d, 90, 0
+    c(110ms)       :milestone, m_i2_e, 110, 0
+
+    section output$
+    n(20ms,a)      :milestone, m_out_a, 20, 0
+    n(40ms,b)      :milestone, m_out_b, 40, 0
+    n(70ms,c)      :milestone, m_out_c, 70, 0
+    n(90ms,d)      :milestone, m_out_d, 90, 0
+    c(110ms)       :milestone, m_out_e, 110, 0
+        </div>
+    </div>
+
+    <!-- Diagram 3: Phase Annotations -->
+    <div class="section">
+        <h2>Event <span>Narrative</span></h2>
+        <div class="mermaid">
+timeline
+    title concatMap Event Narrative
+    section is$(1) active
+        10ms : ss$ n(10ms,1)
+             : concatMap subscribes to is$(1)
+        20ms : is$(1) n(20ms,a)
+             : output n(20ms,a)
+        30ms : ss$ n(30ms,2)
+             : is$(1) still active — n(2) queued
+        40ms : is$(1) n(40ms,b)
+             : output n(40ms,b)
+        60ms : is$(1) c(60ms)
+             : queue drains — subscribe to is$(2)
+    section is$(2) active
+        70ms : is$(2) n(70ms,c)
+             : output n(70ms,c)
+        90ms : is$(2) n(90ms,d)
+             : output n(90ms,d)
+        100ms : ss$ c(100ms)
+        110ms : is$(2) c(110ms)
+              : output c(110ms)
+        </div>
+    </div>
+
+    <div class="key-points">
+        <h2>Key Points</h2>
+        <ul>
+            <li><strong>One inner observable at a time, in strict order.</strong> <code>concatMap</code> subscribes to <code>is$(2)</code> only after <code>is$(1)</code> completes. No concurrency, no cancellation.</li>
+            <li><strong>The queue.</strong> When <code>ss$</code> emits <code>2</code> at 30ms, <code>is$(1)</code> is still active. The value is buffered and <code>is$(2)</code> only starts at 60ms when the queue drains.</li>
+            <li><strong>Output gap between 40ms and 70ms.</strong> <code>is$(1)</code> finishes emitting at 40ms but completes at 60ms. <code>is$(2)</code> doesn't start until then, leaving a 30ms silence in <code>output$</code>.</li>
+            <li><strong>Order is guaranteed.</strong> All values from <code>is$(1)</code> always precede all values from <code>is$(2)</code> in <code>output$</code>, regardless of timing. Use when sequence matters.</li>
+            <li><strong>Beware backpressure.</strong> If <code>ss$</code> emits faster than inner observables complete, the queue grows unboundedly. Unlike <code>switchMap</code>, nothing is ever dropped.</li>
+            <li><strong>concatMap = mergeMap with concurrency: 1.</strong> It is literally <code>mergeMap(fn, 1)</code> — one active subscription at a time.</li>
+            <li><strong>Use for sequential async operations.</strong> File writes that must not overlap, ordered API calls, animations that must play one after another.</li>
+        </ul>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#1e293b',
+                primaryTextColor: '#e2e8f0',
+                primaryBorderColor: '#3b82f6',
+                lineColor: '#475569',
+                secondaryColor: '#0f172a',
+                tertiaryColor: '#334155',
+                background: '#0f172a',
+                mainBkg: '#1e293b',
+                nodeBorder: '#3b82f6',
+            },
+            gantt: {
+                titleTopMargin: 20,
+                barHeight: 18,
+                barGap: 6,
+                topPadding: 40,
+                leftPadding: 160,
+                fontSize: 12,
+                axisFormat: '%Lms'
+            },
+            flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' }
+        });
+    </script>
+</body>
+</html>

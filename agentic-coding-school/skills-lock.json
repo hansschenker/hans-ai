@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "skills": {
+    "mermaid-diagram-generator": {
+      "source": "ray-amjad/skills",
+      "sourceType": "github",
+      "skillPath": "skills/mermaid-diagram-generator/SKILL.md",
+      "computedHash": "d91ef8674f2a26b56b072c7aa4097c6801b119d26bf557712cd84b59832b5973"
+    },
+    "spec-developer-v2": {
+      "source": "ray-amjad/skills",
+      "sourceType": "github",
+      "skillPath": "skills/spec-developer-v2/SKILL.md",
+      "computedHash": "46628091af37416224fc8ae6dc2e41c2d006f27065b9e42cb81eddca9f5c69b1"
+    }
+  }
+}
